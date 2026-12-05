@@ -33,3 +33,18 @@ export function cancelMyBooking(id, data) {
     data,
   });
 }
+
+// 按预约时段明细签到、签退
+export function checkInBookingItem(itemId) {
+  return request({
+    url: `/campus/booking/items/${itemId}/check-in`,
+    method: "put",
+  });
+}
+
+export function checkOutBookingItem(itemId) {
+  return request({
+    url: `/campus/booking/items/${itemId}/check-out`,
+    method: "put",
+  });
+}

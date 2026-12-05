@@ -53,9 +53,6 @@
           >搜索</el-button
         >
         <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-        <el-button type="primary" plain @click="openMyBookings">
-          我的预约
-        </el-button>
       </el-form-item>
     </el-form>
 
@@ -169,85 +166,6 @@
       </template>
     </el-dialog>
 
-    <!-- 我的预约弹窗 -->
-    <el-dialog
-      v-model="myBookingsOpen"
-      title="我的预约"
-      width="950px"
-      style="max-width: 95vw"
-      :close-on-click-modal="false"
-    >
-      <el-button
-        icon="Refresh"
-        :disabled="myBookingsLoading || cancellingBookingId !== null"
-        @click="getMyBookingList"
-        style="margin-bottom: 16px"
-      >
-        刷新
-      </el-button>
-
-      <el-table
-        v-loading="myBookingsLoading"
-        :data="myBookingList"
-        row-key="id"
-        border
-        empty-text="暂无预约记录"
-      >
-        <el-table-column prop="seatCode" label="座位编号" min-width="150" />
-
-        <el-table-column prop="bookingDate" label="预约日期" width="120" />
-
-        <el-table-column label="预约时段" min-width="190">
-          <template #default="{ row }">
-            <div v-for="item in row.items || []" :key="item.id">
-              {{ getMySlotLabel(item.slotNo) }}
-            </div>
-          </template>
-        </el-table-column>
-
-        <el-table-column label="状态" width="100" align="center">
-          <template #default="{ row }">
-            <el-tag :type="String(row.status) === '0' ? 'success' : 'info'">
-              {{ String(row.status) === "0" ? "已确认" : "已取消" }}
-            </el-tag>
-          </template>
-        </el-table-column>
-
-        <el-table-column
-          prop="cancelReason"
-          label="取消原因"
-          min-width="140"
-          show-overflow-tooltip
-        />
-
-        <el-table-column label="操作" width="120" align="center">
-          <template #default="{ row }">
-            <el-button
-              type="danger"
-              size="small"
-              :loading="cancellingBookingId === row.id"
-              :disabled="
-                !row.canCancel ||
-                myBookingsLoading ||
-                cancellingBookingId !== null
-              "
-              @click="handleCancelMyBooking(row)"
-            >
-              取消预约
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <pagination
-        v-show="myBookingsTotal > 0"
-        v-model:page="myBookingQuery.pageNum"
-        v-model:limit="myBookingQuery.pageSize"
-        :total="myBookingsTotal"
-        :auto-scroll="false"
-        @pagination="getMyBookingList"
-      />
-    </el-dialog>
   </div>
 </template>
 
@@ -255,12 +173,9 @@
 import {
   getBookingSeats,
   addBookingSeat,
-  listMyBookings,
-  cancelMyBooking,
 } from "@/api/campus/seatBooking";
 import { computed, ref, reactive, onMounted, onUnmounted } from "vue";
 import useUserStore from "@/store/modules/user";
-import { ElMessageBox } from "element-plus";
 
 const { proxy } = getCurrentInstance();
 
@@ -568,124 +483,6 @@ function disabledBookingDate(date) {
 
   // true 表示禁用，false 表示允许选择
   return targetDate < today || targetDate > maxDate;
-}
-
-// 我的预约弹窗
-const myBookingsOpen = ref(false);
-
-// 列表数据、加载状态和总条数
-const myBookingList = ref([]);
-const myBookingsLoading = ref(false);
-const myBookingsTotal = ref(0);
-
-// 分页参数，和上面座位查询的 queryParams 分开
-const myBookingQuery = reactive({
-  pageNum: 1,
-  pageSize: 10,
-});
-
-// 当前正在取消的预约 ID
-const cancellingBookingId = ref(null);
-
-// 防止快速翻页时，旧请求覆盖新结果
-let myBookingRequestNo = 0;
-
-function openMyBookings() {
-  myBookingsOpen.value = true;
-  myBookingQuery.pageNum = 1;
-  getMyBookingList();
-}
-
-// 获取我的预约列表
-async function getMyBookingList() {
-  const currentNo = ++myBookingRequestNo;
-  myBookingsLoading.value = true;
-
-  try {
-    const response = await listMyBookings({
-      pageNum: myBookingQuery.pageNum,
-      pageSize: myBookingQuery.pageSize,
-    });
-
-    if (currentNo !== myBookingRequestNo) {
-      return;
-    }
-
-    myBookingList.value = response.rows || [];
-    myBookingsTotal.value = response.total || 0;
-  } catch (error) {
-    // 项目的 request.js 已经统一显示错误提示
-    if (currentNo === myBookingRequestNo) {
-      myBookingList.value = [];
-      myBookingsTotal.value = 0;
-    }
-  } finally {
-    if (currentNo === myBookingRequestNo) {
-      myBookingsLoading.value = false;
-    }
-  }
-}
-
-// 复用当前页面已有的 timeSlots 数组
-function getMySlotLabel(slotNo) {
-  const slot = timeSlots.find((item) => item.no === Number(slotNo));
-
-  return slot ? slot.label : `时段 ${slotNo}`;
-}
-
-// 取消我的预约
-async function handleCancelMyBooking(row) {
-  if (!row.canCancel || cancellingBookingId.value !== null) {
-    return;
-  }
-
-  cancellingBookingId.value = row.id;
-
-  try {
-    let cancelReason;
-
-    // 第一步：让用户确认，并填写可选的取消原因
-    try {
-      const { value } = await ElMessageBox.prompt(
-        `确定取消 ${row.seatCode} 在 ${row.bookingDate} 的预约吗？`,
-        "取消预约",
-        {
-          confirmButtonText: "确定取消预约",
-          cancelButtonText: "暂不取消",
-          inputType: "textarea",
-          inputPlaceholder: "取消原因（选填，最多200个字符）",
-          closeOnClickModal: false,
-          inputValidator: (value) => {
-            return (value || "").length <= 200 || "取消原因不能超过200个字符";
-          },
-        },
-      );
-
-      cancelReason = (value || "").trim();
-    } catch {
-      // 关闭弹窗或点击“暂不取消”，不发送请求
-      return;
-    }
-
-    // 第二步：调用后端取消接口
-    try {
-      await cancelMyBooking(row.id, {
-        cancelReason,
-      });
-    } catch (error) {
-      // 后端可能提示时段已结束、预约已取消等
-      // 错误由 request.js 显示，再刷新列表中的状态
-      await getMyBookingList();
-      return;
-    }
-
-    proxy.$message.success("取消预约成功");
-
-    // 第三步：更新预约列表和座位颜色
-    await Promise.all([getMyBookingList(), getSeatList()]);
-  } finally {
-    cancellingBookingId.value = null;
-  }
 }
 
 getSeatList();
