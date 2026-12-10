@@ -1,0 +1,219 @@
+// Shared repair surfaces follow the homepage palette. All rules stay inside these pages/dialogs.
+.campus-repair-page,
+.campus-repair-form,
+.campus-repair-detail {
+  --repair-bg: #fff;
+  --repair-surface: var(--el-bg-color);
+  --repair-ink: #20242b;
+  --repair-muted: #626975;
+  --repair-line: #e5e7eb;
+  --repair-accent: #385573;
+  --repair-soft: #f1f4f7;
+  --repair-art: #8996a6;
+  --repair-neutral: #f4f5f7;
+  --repair-amber: #8e5b0b;
+  --repair-amber-bg: #fff4dd;
+  --repair-red: #b34c40;
+  --repair-red-bg: #fff0ec;
+  --repair-success: #176c52;
+  --repair-success-bg: #edf5f0;
+  --el-color-primary: #385573;
+  --el-color-primary-light-3: #4b6785;
+  --el-color-primary-light-5: #9caab9;
+  --el-color-primary-light-7: #c3ccd5;
+  --el-color-primary-light-8: #d7dde3;
+  --el-color-primary-light-9: #f1f4f7;
+  --el-color-primary-dark-2: #2d445c;
+  --el-text-color-primary: var(--repair-ink);
+  --el-text-color-regular: var(--repair-ink);
+  --el-text-color-secondary: var(--repair-muted);
+  color: var(--repair-ink);
+}
+
+html.dark .campus-repair-page,
+html.dark .campus-repair-form,
+html.dark .campus-repair-detail {
+  --repair-bg: var(--el-bg-color-page);
+  --repair-surface: var(--el-bg-color-overlay);
+  --repair-ink: #e7e9ed;
+  --repair-muted: #a8adb8;
+  --repair-line: #343942;
+  --repair-accent: #a9bed6;
+  --repair-soft: #252d37;
+  --repair-art: #8293a8;
+  --repair-neutral: #292d34;
+  --repair-amber: #edc47e;
+  --repair-amber-bg: #3a3021;
+  --repair-red: #efb3a8;
+  --repair-red-bg: #3b2927;
+  --repair-success: #8bd1ac;
+  --repair-success-bg: #24352b;
+  --el-color-primary-light-3: #526c86;
+  --el-color-primary-light-5: #6d8196;
+  --el-color-primary-light-7: #263b50;
+  --el-color-primary-light-9: #252d37;
+  --el-color-primary-light-8: #343942;
+}
+
+.campus-repair-page:is(.my-order-page, .order-page, .technician-page) {
+  min-height: calc(100vh - 84px);
+  padding: 28px 32px;
+  background: var(--repair-bg);
+  color: var(--repair-ink);
+
+  .page-heading h1, .page-header h1, .repair-page-heading h1 { font-size: 27px; font-weight: 600; letter-spacing: -.7px; }
+  .heading-icon, .page-emblem { background: var(--repair-soft); color: var(--repair-muted); border-color: var(--repair-line); box-shadow: none; border-radius: 11px; }
+  .orders-panel, .workbench, .filters { background: var(--repair-surface); border: 1px solid var(--repair-line); border-radius: 12px; box-shadow: none; }
+  .filters { padding: 19px 21px 2px; margin-bottom: 18px; }
+  .repair-card, .order-card { background: var(--repair-surface); border-color: var(--repair-line); border-radius: 12px; box-shadow: none; }
+  .repair-card:hover, .order-card:hover { border-color: var(--repair-art); box-shadow: none; transform: none; }
+  .repair-card.awaiting-confirm { border-color: var(--repair-art); background: var(--repair-surface); }
+  .order-card { padding: 20px 22px 12px; }
+  .order-number, .task-code, .list-total { color: var(--repair-muted); }
+  .item-icon, .record-icon, .stage-icon { background: var(--repair-soft); color: var(--repair-muted); }
+  .status-tabs button.active { color: var(--repair-accent); background: var(--repair-soft); }
+  .status-tabs button.active:after { background: var(--repair-accent); }
+  .stage-card { --tone: var(--repair-accent); background: var(--repair-surface); border-color: var(--repair-line); border-radius: 10px; box-shadow: none; }
+  .stage-card:hover:not(:disabled) { transform: none; border-color: var(--repair-art); box-shadow: none; }
+  .stage-card.active { background: var(--repair-soft); border-color: var(--repair-art); box-shadow: none; }
+  .stage-card.active .stage-icon { background: var(--repair-accent); color: var(--repair-surface); box-shadow: none; }
+  .task-list-panel, .task-detail-panel { background: var(--repair-surface); border-color: var(--repair-line); }
+  .task-item { background: var(--repair-surface); border-color: var(--repair-line); border-radius: 9px; }
+  .task-item.selected { background: var(--repair-soft); border-color: var(--repair-art); box-shadow: none; }
+  .task-item .repair-progress { margin: 14px 0 0; }
+  .task-item .repair-progress-hint { font-size: 10px; }
+  .task-item .repair-progress-step { font-size: 9px; }
+  .task-detail-panel .repair-progress { margin: 23px 0; }
+  .task-detail-panel .order-timeline { margin-top: 24px; }
+  .result-editor { background: var(--repair-soft); border-color: var(--repair-line); border-radius: 10px; }
+  .result-editor .editor-icon { background: var(--repair-surface); color: var(--repair-accent); }
+  .meta-card { background: var(--repair-bg); border-color: var(--repair-line); border-radius: 8px; }
+  .section-icon, .meta-icon { background: var(--repair-soft); color: var(--repair-muted); }
+  .detail-actions { background: var(--repair-surface); border-color: var(--repair-line); }
+  .repair-card .card-actions, .order-card footer { border-color: var(--repair-line); }
+  .pagination-container { background: transparent; }
+  .rework-hint, .rework-chip { color: var(--repair-amber); }
+}
+
+.repair-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+.repair-page-heading h1 { margin: 0 0 8px; }
+.repair-page-heading p { margin: 0; color: var(--repair-muted); font-size: 12px; }
+
+.campus-repair-form { background: var(--repair-surface); }
+
+.campus-repair-detail:is(.el-dialog, .el-drawer) {
+  background: var(--repair-surface);
+  .el-dialog__header, .el-drawer__header { margin-bottom: 0; padding: 22px 24px; border-bottom: 1px solid var(--repair-line); color: var(--repair-ink); }
+  .el-dialog__body, .el-drawer__body { color: var(--repair-ink); }
+  .detail-summary, .detail-heading { border-color: var(--repair-line); }
+  .detail-number, .detail-address, .order-number { color: var(--repair-muted); }
+  .detail-section, .sidebar-section { border-color: var(--repair-line); }
+  .detail-sidebar, .sidebar-section { background: var(--repair-bg); border-radius: 9px; }
+  .detail-section .section-heading h3, .detail-section h3 { color: var(--repair-ink); }
+  .technician-contact, .repair-result { background: var(--repair-soft); border-color: var(--repair-line); }
+  .detail-main > .order-timeline { margin-top: 24px; }
+}
+
+:is(.campus-repair-page, .campus-repair-detail) .el-button.is-link.el-button--primary { color: var(--repair-accent); }
+:is(.campus-repair-page, .campus-repair-detail) .order-feedback { background: var(--repair-amber-bg); border-color: var(--repair-line); border-left-color: var(--repair-amber); border-radius: 9px; }
+:is(.campus-repair-page, .campus-repair-detail) button:focus-visible { outline: 2px solid var(--repair-accent); outline-offset: 3px; }
+
+@media(max-width:700px) {
+  .campus-repair-page:is(.my-order-page, .order-page, .technician-page) { padding: 22px 16px; }
+  .campus-repair-page .repair-page-heading h1 { font-size: 25px; }
+  .campus-repair-page .order-card { padding: 18px; }
+}
+@media(prefers-reduced-motion:reduce) { .campus-repair-page * { animation: none !important; transition: none !important; } }
+
+// Keep the technician's controls compact so the work area gets the remaining height.
+html .campus-repair-page.technician-page {
+  padding: 16px 20px;
+  background: var(--repair-surface);
+  .page-header { min-height: 36px; margin-bottom: 10px; }
+  .page-heading { gap: 10px; }
+  .page-heading-text { display: flex; align-items: baseline; gap: 12px; }
+  .page-heading h1 { font-size: 22px; }
+  .page-heading p { margin: 0; font-size: 11px; }
+  .page-emblem { width: 34px; height: 34px; font-size: 18px; border-radius: 9px; }
+  .refresh-button { height: 32px; padding: 0 12px; border-radius: 7px; }
+  .stage-board { gap: 10px; margin-bottom: 12px; }
+  .stage-card { min-height: 48px; padding: 8px 12px; gap: 9px; border-radius: 8px; }
+  .stage-icon { width: 28px; height: 28px; font-size: 16px; border-radius: 7px; }
+  .stage-body { flex: 1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .stage-label { font-size: 12px; }
+  .stage-count { font-size: 18px; }
+  .task-search { padding: 9px 14px; gap: 9px; }
+  .task-search .el-input__wrapper, .task-search .el-select__wrapper { min-height: 32px; border-radius: 7px; }
+  .search-actions .el-button { height: 32px; padding: 0 14px; border-radius: 7px; }
+}
+@media(min-width:901px) {
+  html .campus-repair-page.technician-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    .page-header, .stage-board, .task-search { flex-shrink: 0; }
+    .workbench { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    .workspace-columns { flex: 1; height: auto; min-height: 0; }
+  }
+}
+@media(min-width:901px) and (max-width:1080px) {
+  html .campus-repair-page.technician-page {
+    .stage-icon { display: none; }
+    .stage-card { padding: 8px 10px; }
+    .task-search { flex-wrap: nowrap; }
+    .search-field, .order-field, .type-field { flex: 1 1 0; min-width: 0; }
+    .search-actions { flex-shrink: 0; margin-left: auto; }
+  }
+}
+@media(max-width:700px) {
+  html .campus-repair-page.technician-page {
+    padding: 14px 12px;
+    .stage-card { min-height: 46px; }
+    .stage-icon { width: 26px; height: 26px; }
+    .stage-label { font-size: 11px; }
+    .stage-count { font-size: 17px; }
+  }
+}
+
+// The three repair pages use the same compact header spacing and labelled search row.
+html .campus-repair-page:is(.my-order-page, .order-page) { background: var(--repair-surface); }
+html .campus-repair-page:is(.my-order-page, .order-page, .technician-page) { padding: 16px 20px; }
+html .campus-repair-page:is(.my-order-page, .order-page, .technician-page) .repair-search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 16px;
+  border-color: var(--repair-line);
+  background: var(--repair-surface);
+
+  .el-form-item { display: flex; flex-direction: row; align-items: center; flex: 1 1 230px; min-width: 0; max-width: 340px; margin: 0; }
+  .el-form-item__label { flex-shrink: 0; align-self: center; width: auto; height: 32px; line-height: 32px; padding: 0 10px 0 0; margin: 0; color: var(--repair-ink); font-size: 12px; font-weight: 500; }
+  .el-form-item__content { flex: 1; min-width: 0; }
+  .el-input, .el-select { width: 100%; min-width: 0; }
+  .el-input__wrapper, .el-select__wrapper { min-height: 32px; border-radius: 7px; background: var(--repair-surface); box-shadow: 0 0 0 1px var(--repair-line) inset; }
+  .el-input__wrapper.is-focus, .el-select__wrapper.is-focused { box-shadow: 0 0 0 1px var(--repair-accent) inset; }
+  .date-filter { flex: 1.4 1 330px; max-width: 460px; }
+  .el-date-editor { width: 100%; min-width: 0; box-sizing: border-box; }
+  .repair-search-actions { display: flex; align-items: center; flex-shrink: 0; gap: 8px; margin-left: auto; padding: 0; }
+  .repair-search-actions .el-button { height: 32px; padding: 0 12px; border-radius: 7px; margin: 0; }
+}
+@media(min-width:901px) and (max-width:1180px) {
+  html .technician-page .repair-search-bar {
+    flex-wrap: nowrap;
+    .el-form-item { flex: 1 1 0; }
+  }
+}
+@media(max-width:700px) {
+  html .campus-repair-page:is(.my-order-page, .order-page, .technician-page) { padding: 14px 12px; }
+  html .campus-repair-page:is(.my-order-page, .order-page, .technician-page) .repair-search-bar {
+    padding: 12px;
+    gap: 10px;
+    .el-form-item { flex: 1 1 100%; max-width: none; }
+    .el-form-item__label { width: 64px; justify-content: flex-start; }
+    .repair-search-actions { width: 100%; justify-content: flex-end; }
+    .repair-search-actions .el-button { min-height: 36px; }
+  }
+}

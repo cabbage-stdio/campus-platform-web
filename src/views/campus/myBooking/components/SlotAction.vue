@@ -33,6 +33,6 @@ const permitted = computed(() => checkPermi([action.value.permission]));
 
 <style scoped>
 .slot-action { min-height: 40px; border-radius: 7px; }
-.slot-action--ready { --el-color-primary: #176c52; --el-color-primary-light-3: #3f896f; --el-color-primary-dark-2: #12583f; }
+.slot-action--ready { --el-color-primary: #385573; --el-color-primary-light-3: #4b6785; --el-color-primary-dark-2: #2d445c; }
 .permission-hint { color: var(--booking-muted, var(--el-text-color-secondary)); font-size: 12px; }
 </style>

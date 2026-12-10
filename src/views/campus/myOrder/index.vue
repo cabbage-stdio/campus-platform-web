@@ -1,26 +1,13 @@
 <template>
-  <div class="my-order-page">
-    <header class="page-heading">
-      <div class="heading-main">
-        <div class="heading-icon">
-          <el-icon><Tickets /></el-icon>
-        </div>
-        <div>
-          <h1>我的工单</h1>
-          <span class="heading-description"
-            >提交报修后，可在这里查看处理进度；维修完成后，请及时确认</span
-          >
-        </div>
-      </div>
-      <div class="heading-actions">
+  <div class="my-order-page campus-repair-page">
+    <RepairPageHeader title="我的报修" :icon="Tickets">
         <el-button :icon="Refresh" :loading="loading" @click="loadOrders"
           >刷新</el-button
         >
         <el-button type="primary" :icon="Plus" @click="openCreate()"
           >我要报修</el-button
         >
-      </div>
-    </header>
+    </RepairPageHeader>
 
     <section class="orders-panel" aria-label="我的报修记录">
       <nav class="status-tabs" aria-label="工单状态筛选">
@@ -53,8 +40,8 @@
 
       <el-form
         :model="filters"
-        class="search-form"
-        label-position="top"
+        class="search-form repair-search-bar"
+        label-position="left"
         @submit.prevent="search"
       >
         <el-form-item label="工单编号">
@@ -81,11 +68,11 @@
             range-separator="至"
           />
         </el-form-item>
-        <div class="search-actions">
+        <div class="search-actions repair-search-actions">
           <el-button type="primary" :icon="Search" native-type="submit"
             >查询</el-button
           >
-          <el-button @click="resetSearch">重置</el-button>
+          <el-button :icon="Refresh" @click="resetSearch">重置</el-button>
         </div>
       </el-form>
 
@@ -119,17 +106,7 @@
               <span class="order-number">{{
                 order.orderNo || `工单 #${order.id}`
               }}</span>
-              <div class="order-tags">
-              <el-tag
-                :type="stateOf(order).color"
-                effect="light"
-                size="small"
-                >{{ stateOf(order).label }}</el-tag
-              >
-              <el-tag v-if="isRework(order)" type="danger" size="small">
-                {{ reworkLabel(order) }}
-              </el-tag>
-              </div>
+              <RepairOrderStatus :order="order" />
             </div>
             <div class="card-title-row">
               <div class="item-icon">
@@ -165,29 +142,7 @@
               <strong>驳回原因</strong>
               <p>{{ order.remark || "请查看工单详情了解具体原因" }}</p>
             </div>
-            <template v-else-if="stateOf(order).step >= 0">
-              <ol class="mini-progress" :aria-label="stateOf(order).hint">
-                <li
-                  v-for="(label, index) in steps"
-                  :key="label"
-                  :class="{
-                    done: index <= stateOf(order).step,
-                    current: index === stateOf(order).step,
-                  }"
-                >
-                  <i></i><span>{{ label }}</span>
-                </li>
-              </ol>
-              <p v-if="canConfirm(order)" class="confirm-hint">
-                <el-icon><Bell /></el-icon>维修已提交，等你确认
-              </p>
-              <p v-else-if="isRework(order)" class="rework-hint">
-                {{ stateOf(order).hint }}
-              </p>
-            </template>
-            <p v-else class="closed-hint">
-              本次报修已取消，如仍需维修可重新报修。
-            </p>
+            <RepairOrderProgress :order="order" compact />
             <footer class="card-actions">
               <el-button
                 v-if="canEdit(order)"
@@ -261,6 +216,7 @@
 
     <el-drawer
       v-model="createOpen"
+      class="campus-repair-form"
       :title="isEditing ? '修改报修' : '提交报修'"
       size="min(650px, 100vw)"
       :before-close="closeCreate"
@@ -411,7 +367,7 @@
       v-model="detailOpen"
       title="工单详情"
       size="min(740px, 100vw)"
-      class="my-order-detail"
+      class="my-order-detail campus-repair-detail"
       append-to-body
     >
       <div v-loading="detailLoading" class="detail-content">
@@ -425,19 +381,11 @@
             <span class="order-number">{{
               detail.orderNo || `工单 #${detail.id}`
             }}</span
-            ><el-tag :type="stateOf(detail).color">{{
-              stateOf(detail).label
-            }}</el-tag>
-            <el-tag v-if="isRework(detail)" type="danger" class="detail-rework-tag">
-              {{ reworkLabel(detail) }}
-            </el-tag>
+            > <RepairOrderStatus :order="detail" />
             <h2>{{ detail.reportedItemName }}</h2>
             <p>{{ orderLocation(detail) }}</p>
           </header>
-          <div class="detail-status" :class="`status-${stateOf(detail).color}`">
-            <el-icon><InfoFilled /></el-icon
-            ><span>{{ stateOf(detail).hint }}</span>
-          </div>
+          <RepairOrderProgress :order="detail" />
           <section
             v-if="String(detail.status) === '6'"
             class="detail-section rejection-section"
@@ -484,15 +432,7 @@
               <OrderPhotos :images="orderImages(detail, '1')" label="维修照片"
             /></template>
           </section>
-          <section class="detail-section">
-            <h3>处理时间</h3>
-            <ol class="detail-timeline">
-              <li v-for="item in timeRecords" :key="item.label">
-                <span>{{ item.label }}</span
-                ><time>{{ orderTime(item.value) }}</time>
-              </li>
-            </ol>
-          </section>
+          <RepairOrderTimeline :order="detail" @reload="showDetail(detailId)" />
           <section class="detail-section">
             <h3>联系与位置</h3>
             <dl class="detail-fields">
@@ -555,6 +495,7 @@
 
     <el-dialog
       v-model="feedbackOpen"
+      class="campus-repair-form"
       title="反馈未修好"
       width="min(560px, 94vw)"
       :before-close="closeFeedback"
@@ -595,6 +536,12 @@
 </template>
 
 <script setup name="MyOrder">
+import RepairPageHeader from "@/components/RepairPageHeader/index.vue";
+import RepairOrderStatus from "@/components/RepairOrderStatus/index.vue";
+import RepairOrderProgress from "@/components/RepairOrderProgress/index.vue";
+import RepairOrderTimeline from "@/components/RepairOrderTimeline/index.vue";
+
+import { checkPermi } from "@/utils/permission";
 import {
   Tickets,
   Plus,
@@ -606,8 +553,6 @@ import {
   User,
   ArrowRight,
   CircleCheck,
-  Bell,
-  InfoFilled,
 } from "@element-plus/icons-vue";
 import {
   listMyOrders,
@@ -620,7 +565,6 @@ import {
 } from "@/api/campus/myOrder";
 import {
   orderStates,
-  stateOf,
   canCancel,
   canEdit,
   canConfirm,
@@ -632,11 +576,12 @@ import {
 import RepairImages from "./components/RepairImages.vue";
 import OrderPhotos from "./components/OrderPhotos.vue";
 import RepairOrderFeedback from "@/components/RepairOrderFeedback/index.vue";
-import { isRework, reworkLabel } from "@/utils/repairOrder";
+import { isRework } from "@/utils/repairOrder";
 import { listArea } from "@/api/campus/area";
 
 const { proxy } = getCurrentInstance();
-const { repair_fault_typ } = useDict("repair_fault_typ");
+const { repair_fault_typ, repair_order_status } = useDict("repair_fault_typ", "repair_order_status");
+provide("repair-order-statuses", repair_order_status);
 const tabs = [
   {
     label: "全部",
@@ -644,7 +589,6 @@ const tabs = [
   },
   ...orderStates,
 ];
-const steps = ["已提交", "已派单", "处理中", "待确认", "已完成"];
 const filters = reactive({
   orderNo: "",
   reportedItemName: "",
@@ -764,31 +708,6 @@ const hasRepair = computed(
     (detail.value.assigneeId != null ||
       ["1", "2", "3", "4"].includes(String(detail.value.status))),
 );
-const timeRecords = computed(() => {
-  const order = detail.value || {};
-  return [
-    {
-      label: "提交报修",
-      value: order.createTime,
-    },
-    {
-      label: "安排维修人员",
-      value: order.dispatchTime,
-    },
-    {
-      label: "维修人员接单",
-      value: order.acceptTime,
-    },
-    {
-      label: "提交维修结果",
-      value: order.repairFinishTime,
-    },
-    {
-      label: "确认完成",
-      value: order.completedTime,
-    },
-  ].filter((item) => item.value);
-});
 
 async function showDetail(id) {
   const request = ++detailRequest;
@@ -1089,7 +1008,22 @@ async function submitFeedback() {
   }
 }
 
-loadOrders();
+// Home links retain the existing list, detail and creation flows.
+const homeRoute = useRoute();
+const homePath = homeRoute.path;
+watch(() => homeRoute.fullPath, () => {
+  if (homeRoute.path !== homePath) return;
+  const query = homeRoute.query;
+  if (query.homeStatus != null || query.orderNo != null) {
+    status.value = ["0", "1", "2", "3", "4", "5", "6"].includes(query.homeStatus) ? query.homeStatus : "";
+    filters.orderNo = typeof query.orderNo === "string" ? query.orderNo : "";
+    appliedFilters.value = filters.orderNo ? { orderNo: filters.orderNo } : {};
+    page.value = 1;
+  }
+  loadOrders();
+  if (query.homeAction === "create" && checkPermi(["campus:order:add"])) openCreate();
+  else if (/^\d+$/.test(query.homeOrder || "")) showDetail(query.homeOrder);
+}, { immediate: true });
 </script>
 
 <style scoped>
@@ -1457,60 +1391,6 @@ button:focus-visible {
   font-size: 13px;
 }
 
-.mini-progress {
-  display: flex;
-  padding: 0;
-  list-style: none;
-  margin: 22px 0 18px;
-}
-
-.mini-progress li {
-  position: relative;
-  flex: 1;
-  display: grid;
-  justify-items: center;
-  gap: 7px;
-  color: var(--el-text-color-placeholder);
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.mini-progress li::before {
-  content: "";
-  position: absolute;
-  left: -50%;
-  width: 100%;
-  top: 4px;
-  height: 1px;
-  background: var(--el-border-color);
-}
-
-.mini-progress li:first-child::before {
-  display: none;
-}
-
-.mini-progress i {
-  position: relative;
-  display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--el-border-color);
-}
-
-.mini-progress li.done {
-  color: var(--el-color-primary);
-}
-
-.mini-progress li.done::before,
-.mini-progress li.done i {
-  background: var(--el-color-primary);
-}
-
-.mini-progress li.current i {
-  box-shadow: 0 0 0 3px var(--el-color-primary-light-8);
-}
-
 .order-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1818,43 +1698,6 @@ button:focus-visible {
   padding-left: 14px;
 }
 
-.detail-timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.detail-timeline li {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  position: relative;
-  border-left: 1px solid var(--el-border-color);
-  padding: 0 0 22px 19px;
-  margin-left: 5px;
-  font-size: 13px;
-}
-
-.detail-timeline li::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  position: absolute;
-  left: -4px;
-  top: 4px;
-  background: var(--el-color-primary);
-  border-radius: 50%;
-}
-
-.detail-timeline li:last-child {
-  padding-bottom: 0;
-  border-left-color: transparent;
-}
-
-.detail-timeline time {
-  color: var(--el-text-color-secondary);
-}
-
 .detail-fields {
   display: grid;
   grid-template-columns: 85px 1fr;
@@ -1956,12 +1799,7 @@ button:focus-visible {
     grid-template-columns: 1fr 110px;
   }
 
-  .detail-timeline li {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .drawer-footer {
+.drawer-footer {
     flex-wrap: wrap;
   }
 

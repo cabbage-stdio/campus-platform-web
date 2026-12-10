@@ -1,122 +1,147 @@
-<p align="center">
-	<img alt="logo" src="https://oscimg.oschina.net/oscnet/up-d3d0a9303e11d522a06cd263f3079027715.png">
-</p>
-<h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">RuoYi v3.9.2</h1>
-<h4 align="center">基于SpringBoot+Vue3前后端分离的Java快速开发框架</h4>
-<p align="center">
-	<a href="https://gitee.com/y_project/RuoYi-Vue/stargazers"><img src="https://gitee.com/y_project/RuoYi-Vue/badge/star.svg?theme=dark"></a>
-	<a href="https://gitee.com/y_project/RuoYi-Vue"><img src="https://img.shields.io/badge/RuoYi-v3.9.2-brightgreen.svg"></a>
-	<a href="https://gitee.com/y_project/RuoYi-Vue/blob/master/LICENSE"><img src="https://img.shields.io/github/license/mashape/apistatus.svg"></a>
-</p>
+# 校园资源预约与运维平台 · 前端
 
-## 平台简介
+面向学生、教师、管理员和维修人员的校园服务界面，覆盖图书馆座位预约、时段签到签退、报修与维修流转。基于 RuoYi-Vue 扩展，使用同一套布局，按权限展示不同角色的待办和快捷入口。
 
-* 本仓库为前端技术栈 [Vue3](https://v3.cn.vuejs.org) + [Element Plus](https://element-plus.org/zh-CN) + [Vite](https://cn.vitejs.dev) 版本。
-* 配套后端代码仓库地址[RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue) 或 [RuoYi-Vue-fast](https://gitcode.com/yangzongzhuan/RuoYi-Vue-fast) 版本。
-* 阿里云折扣场：[点我进入](http://aly.ruoyi.vip)，腾讯云秒杀场：[点我进入](http://txy.ruoyi.vip)&nbsp;&nbsp;
+[后端仓库](https://github.com/cabbage-stdio/campus-platform-server) · [接口接入说明](docs/API.md) · [完整业务接口](https://github.com/cabbage-stdio/campus-platform-server/blob/springboot3/docs/API.md)
 
-# 版本对比
+## 页面与功能
 
-RuoYi-Vue 前端项目的三个主要演进版本，方便你直观对比其技术栈差异（并行开发维护）。
+| 页面 | 主要能力 |
+| --- | --- |
+| 共用首页 | 按权限展示待办、快捷入口、最近记录、公告和业务概况；管理员有近七日报修趋势 |
+| 座位预约 | 按日期、区域、楼层和时段查看座位，提交预约 |
+| 我的预约 | 按时段展示记录、签到截止、签到、提前签退、整单取消 |
+| 我的报修 | 提交、修改、取消、确认完成、反馈未修好，查看图片和操作时间线 |
+| 管理工单 | 查询、派单、改派、驳回、导出和查看处理过程 |
+| 维修工作台 | 受派任务、接单、提交维修结果、查看返修和历次维修 |
+| 基础管理 | 区域、座位、设备、型号及若依用户角色菜单等管理页面 |
 
-| 项目名称      | **RuoYi-Vue2** | **RuoYi-Vue3** | **RuoYi-Vue3-TypeScript**   |
-| :---          | :---           | :---           | :---                        |
-| **前端框架**  | Vue 2         | Vue 3          | Vue 3                       |
-| **脚本语言**  | JavaScript    | JavaScript     | TypeScript                  |
-| **构建工具**  | Vue CLI       | Vite           | Vite                        |
-| **UI 组件库** | Element UI    | Element Plus   | Element Plus                |
-| **状态管理**  | Vuex          | Pinia          | Pinia                       |
-| **路由管理**  | Vue Router 3  | Vue Router 4   | Vue Router 4                |
-| **核心特点**  | 1. 技术栈经典稳定<br>2. 社区资料丰富<br>3. 当前维护重心已转移 | 1. 现代前端技术栈<br>2. 开发体验与性能更优<br>3. 官方主推的活跃版本 | 1. 类型加持，减少沟通成本<br>2. 开发时有提示，效率更高<br>3. 多人协作企业级开发项目 |
-| **仓库地址**  | [RuoYi-Vue2](https://gitcode.com/yangzongzhuan/RuoYi-Vue2) | [RuoYi-Vue3](https://gitcode.com/yangzongzhuan/RuoYi-Vue3) | [RuoYi-Vue3-TypeScript](https://gitcode.com/yangzongzhuan/RuoYi-Vue3/tree/typescript) |
+页面可见性由数据库菜单及接口权限决定。前端隐藏按钮不能代替后端归属校验。当前首页仍复用已有列表接口，新增的 `/campus/statistics/*` 尚未接入；不把统计接口存在等同于已有独立统计页面。
 
-## 前端运行
+## 架构
 
-```bash
-# 克隆项目
-git clone https://github.com/yangzongzhuan/RuoYi-Vue3.git
-
-# 进入项目目录
-cd RuoYi-Vue3
-
-# 安装依赖
-yarn --registry=https://registry.npmmirror.com
-
-# 启动服务
-yarn dev
-
-# 构建测试环境 yarn build:stage
-# 构建生产环境 yarn build:prod
-# 前端访问地址 http://localhost:80
+```mermaid
+flowchart LR
+    U[学生 / 教师 / 管理员 / 维修人员] --> V[Vue 页面 / Element Plus]
+    V --> P[Pinia / 登录与权限状态]
+    V --> A[src/api / 业务接口封装]
+    A --> R[src/utils/request.js / Axios]
+    R -->|开发环境 /dev-api| D[Vite 代理]
+    D --> B[Spring Boot 后端 :8080]
+    R -->|生产环境 /prod-api| N[反向代理]
+    N --> B
+    B --> DB[(MySQL / Redis)]
+    B --> O[阿里云 OSS]
 ```
 
-## 内置功能
+```text
+src/views/index.vue            共用角色首页
+src/views/home/                首页逻辑与校园线稿组件
+src/views/campus/              预约、报修、工单与基础资料页面
+src/api/campus/                校园业务 API 封装
+src/components/RepairOrder*/   工单状态、进度与时间线组件
+src/utils/seatBooking.js       预约时间、状态和操作按钮规则
+src/utils/repairOrderTimeline.js  多轮维修日志排序与筛选
+src/utils/request.js           请求、认证及错误处理
+src/router/、src/store/        路由、登录和权限状态
+docs/                         接口接入与截图
+```
 
-1.  用户管理：用户是系统操作者，该功能主要完成系统用户配置。
-2.  部门管理：配置系统组织机构（公司、部门、小组），树结构展现支持数据权限。
-3.  岗位管理：配置系统用户所属担任职务。
-4.  菜单管理：配置系统菜单，操作权限，按钮权限标识等。
-5.  角色管理：角色菜单权限分配、设置角色按机构进行数据范围权限划分。
-6.  字典管理：对系统中经常使用的一些较为固定的数据进行维护。
-7.  参数管理：对系统动态配置常用参数。
-8.  通知公告：系统通知公告信息发布维护。
-9.  操作日志：系统正常操作日志记录和查询；系统异常信息日志记录和查询。
-10. 登录日志：系统登录日志记录查询包含登录异常。
-11. 在线用户：当前系统中活跃用户状态监控。
-12. 定时任务：在线（添加、修改、删除)任务调度包含执行结果日志。
-13. 代码生成：前后端代码的生成（java、html、xml、sql）支持CRUD下载 。
-14. 系统接口：根据业务代码自动生成相关的api接口文档。
-15. 服务监控：监视当前系统CPU、内存、磁盘、堆栈等相关信息。
-16. 缓存监控：对系统的缓存信息查询，命令统计等。
-17. 在线构建器：拖动表单元素生成相应的HTML代码。
-18. 连接池监视：监视当前系统数据库连接池状态，可进行分析SQL找出系统性能瓶颈。
+技术栈：Vue 3.5.26、Vite 6.4.1、Element Plus 2.13.1、Pinia 3、Vue Router 4、Axios、ECharts。具体版本见 [package.json](package.json)。
 
-## 在线体验
+## 启动步骤
 
-- admin/admin123  
-- 陆陆续续收到一些打赏，为了更好的体验已用于演示服务器升级。谢谢各位小伙伴。
+1. 准备 Node.js 和包管理器。本次验证环境为 Node.js 24.15.0、npm 11.12.1；依赖要求以实际安装结果为准。
+2. 克隆项目并安装依赖：
 
-演示地址：http://vue.ruoyi.vip  
-文档地址：http://doc.ruoyi.vip
+   ```powershell
+   git clone https://github.com/cabbage-stdio/campus-platform-web.git
+   cd campus-platform-web
+   npm install
+   ```
 
-## 演示图
+   仓库保留 `pnpm-lock.yaml`，也可按该锁文件使用 pnpm。仓库没有可供新环境直接使用的 npm 锁文件，因此这里不使用 `npm ci`。
 
-<table>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/cd1f90be5f2684f4560c9519c0f2a232ee8.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/1cbcf0e6f257c7d3a063c0e3f2ff989e4b3.jpg"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-8074972883b5ba0622e13246738ebba237a.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-9f88719cdfca9af2e58b352a20e23d43b12.png"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-39bf2584ec3a529b0d5a3b70d15c9b37646.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-936ec82d1f4872e1bc980927654b6007307.png"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-b2d62ceb95d2dd9b3fbe157bb70d26001e9.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-d67451d308b7a79ad6819723396f7c3d77a.png"/></td>
-    </tr>	 
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/5e8c387724954459291aafd5eb52b456f53.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/644e78da53c2e92a95dfda4f76e6d117c4b.jpg"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-8370a0d02977eebf6dbf854c8450293c937.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-49003ed83f60f633e7153609a53a2b644f7.png"/></td>
-    </tr>
-	<tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-d4fe726319ece268d4746602c39cffc0621.png"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-c195234bbcd30be6927f037a6755e6ab69c.png"/></td>
-    </tr>
-    <tr>
-        <td><img src="https://oscimg.oschina.net/oscnet/b6115bc8c31de52951982e509930b20684a.jpg"/></td>
-        <td><img src="https://oscimg.oschina.net/oscnet/up-5e4daac0bb59612c5038448acbcef235e3a.png"/></td>
-    </tr>
-</table>
+3. 先按[后端启动说明](https://github.com/cabbage-stdio/campus-platform-server/blob/springboot3/docs/SETUP.md)启动后端，默认 `http://localhost:8080`。后端需有实际业务表、角色菜单及附件配置；本仓库不内置默认演示账号。
+4. 检查配置：
 
+   | 文件 | 配置 |
+   | --- | --- |
+   | `.env.development` | 开发接口前缀 `/dev-api` |
+   | `.env.production` | 生产接口前缀 `/prod-api` |
+   | `vite.config.js` | 后端目标 `http://localhost:8080`，开发端口 `80` |
 
-## 若依前后端分离交流群
+5. 启动开发服务：
 
-QQ群： [![加入QQ群](https://img.shields.io/badge/已满-937441-blue.svg)](https://jq.qq.com/?_wv=1027&k=5bVB1og) [![加入QQ群](https://img.shields.io/badge/已满-887144332-blue.svg)](https://jq.qq.com/?_wv=1027&k=5eiA4DH) [![加入QQ群](https://img.shields.io/badge/已满-180251782-blue.svg)](https://jq.qq.com/?_wv=1027&k=5AxMKlC) [![加入QQ群](https://img.shields.io/badge/已满-104180207-blue.svg)](https://jq.qq.com/?_wv=1027&k=51G72yr) [![加入QQ群](https://img.shields.io/badge/已满-186866453-blue.svg)](https://jq.qq.com/?_wv=1027&k=VvjN2nvu) [![加入QQ群](https://img.shields.io/badge/已满-201396349-blue.svg)](https://jq.qq.com/?_wv=1027&k=5vYAqA05) [![加入QQ群](https://img.shields.io/badge/已满-101456076-blue.svg)](https://jq.qq.com/?_wv=1027&k=kOIINEb5) [![加入QQ群](https://img.shields.io/badge/已满-101539465-blue.svg)](https://jq.qq.com/?_wv=1027&k=UKtX5jhs) [![加入QQ群](https://img.shields.io/badge/已满-264312783-blue.svg)](https://jq.qq.com/?_wv=1027&k=EI9an8lJ) [![加入QQ群](https://img.shields.io/badge/已满-167385320-blue.svg)](https://jq.qq.com/?_wv=1027&k=SWCtLnMz) [![加入QQ群](https://img.shields.io/badge/已满-104748341-blue.svg)](https://jq.qq.com/?_wv=1027&k=96Dkdq0k) [![加入QQ群](https://img.shields.io/badge/已满-160110482-blue.svg)](https://jq.qq.com/?_wv=1027&k=0fsNiYZt) [![加入QQ群](https://img.shields.io/badge/已满-170801498-blue.svg)](https://jq.qq.com/?_wv=1027&k=7xw4xUG1) [![加入QQ群](https://img.shields.io/badge/已满-108482800-blue.svg)](https://jq.qq.com/?_wv=1027&k=eCx8eyoJ) [![加入QQ群](https://img.shields.io/badge/已满-101046199-blue.svg)](https://jq.qq.com/?_wv=1027&k=SpyH2875) [![加入QQ群](https://img.shields.io/badge/已满-136919097-blue.svg)](https://jq.qq.com/?_wv=1027&k=tKEt51dz) [![加入QQ群](https://img.shields.io/badge/已满-143961921-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=0vBbSb0ztbBgVtn3kJS-Q4HUNYwip89G&authKey=8irq5PhutrZmWIvsUsklBxhj57l%2F1nOZqjzigkXZVoZE451GG4JHPOqW7AW6cf0T&noverify=0&group_code=143961921) [![加入QQ群](https://img.shields.io/badge/已满-174951577-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=ZFAPAbp09S2ltvwrJzp7wGlbopsc0rwi&authKey=HB2cxpxP2yspk%2Bo3WKTBfktRCccVkU26cgi5B16u0KcAYrVu7sBaE7XSEqmMdFQp&noverify=0&group_code=174951577) [![加入QQ群](https://img.shields.io/badge/已满-161281055-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=Fn2aF5IHpwsy8j6VlalNJK6qbwFLFHat&authKey=uyIT%2B97x2AXj3odyXpsSpVaPMC%2Bidw0LxG5MAtEqlrcBcWJUA%2FeS43rsF1Tg7IRJ&noverify=0&group_code=161281055) [![加入QQ群](https://img.shields.io/badge/已满-138988063-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=XIzkm_mV2xTsUtFxo63bmicYoDBA6Ifm&authKey=dDW%2F4qsmw3x9govoZY9w%2FoWAoC4wbHqGal%2BbqLzoS6VBarU8EBptIgPKN%2FviyC8j&noverify=0&group_code=138988063) [![加入QQ群](https://img.shields.io/badge/已满-151450850-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=DkugnCg68PevlycJSKSwjhFqfIgrWWwR&authKey=pR1Pa5lPIeGF%2FFtIk6d%2FGB5qFi0EdvyErtpQXULzo03zbhopBHLWcuqdpwY241R%2F&noverify=0&group_code=151450850) [![加入QQ群](https://img.shields.io/badge/已满-224622315-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=F58bgRa-Dp-rsQJThiJqIYv8t4-lWfXh&authKey=UmUs4CVG5OPA1whvsa4uSespOvyd8%2FAr9olEGaWAfdLmfKQk%2FVBp2YU3u2xXXt76&noverify=0&group_code=224622315) [![加入QQ群](https://img.shields.io/badge/已满-287842588-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=Nxb2EQ5qozWa218Wbs7zgBnjLSNk_tVT&authKey=obBKXj6SBKgrFTJZx0AqQnIYbNOvBB2kmgwWvGhzxR67RoRr84%2Bus5OadzMcdJl5&noverify=0&group_code=287842588) [![加入QQ群](https://img.shields.io/badge/已满-187944233-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=numtK1M_I4eVd2Gvg8qtbuL8JgX42qNh&authKey=giV9XWMaFZTY%2FqPlmWbkB9g3fi0Ev5CwEtT9Tgei0oUlFFCQLDp4ozWRiVIzubIm&noverify=0&group_code=187944233) [![加入QQ群](https://img.shields.io/badge/已满-228578329-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=G6r5KGCaa3pqdbUSXNIgYloyb8e0_L0D&authKey=4w8tF1eGW7%2FedWn%2FHAypQksdrML%2BDHolQSx7094Agm7Luakj9EbfPnSTxSi2T1LQ&noverify=0&group_code=228578329) [![加入QQ群](https://img.shields.io/badge/已满-191164766-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=GsOo-OLz53J8y_9TPoO6XXSGNRTgbFxA&authKey=R7Uy%2Feq%2BZsoKNqHvRKhiXpypW7DAogoWapOawUGHokJSBIBIre2%2FoiAZeZBSLuBc&noverify=0&group_code=191164766) [![加入QQ群](https://img.shields.io/badge/已满-174569686-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=PmYavuzsOthVqfdAPbo4uAeIbu7Ttjgc&authKey=p52l8%2FXa4PS1JcEmS3VccKSwOPJUZ1ZfQ69MEKzbrooNUljRtlKjvsXf04bxNp3G&noverify=0&group_code=174569686) [![加入QQ群](https://img.shields.io/badge/已满-127358632-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=M9y5NjAl44lAL_Vh2crmEehZU_PMU6KS&authKey=ZSDz8hEREWSaPuxQV3gEwqGIaGjfRNnkB4rJjf0IvXhrSUGSGwQFmBA%2Boe8HFxyl&noverify=0&group_code=127358632) [![加入QQ群](https://img.shields.io/badge/113071109-blue.svg)](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=UGnoqRcFRxUaX-JAUNrSDbPimKrllp4x&authKey=Bbzf8Bc0XaQhq5c4QOg46Uqngd%2FvtIixrLvCM1EkPf41diqKXKZqXVwAxHTxJ8R1&noverify=0&group_code=113071109) 点击按钮入群。
+   ```powershell
+   npm run dev
+   ```
+
+   访问终端实际显示的地址，默认 [http://localhost:80](http://localhost:80)。若 80 被占用，可用 `npm run dev -- --port 5173`。修改后端地址时同步检查 Vite 代理。
+
+## 构建与部署
+
+```powershell
+npm run build:prod
+```
+
+产物在 `dist/`。生产环境由 Web 服务器托管，并将 `/prod-api/` 转发到后端，去掉该前缀；开发代理不会随构建产物部署。Vue Router 使用 history 路由，需将页面路径回退到 `index.html`。
+
+Nginx 最小示例，域名、静态目录和后端地址按环境替换：
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.example;
+    root /srv/campus-platform-web/dist;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /prod-api/ {
+        proxy_pass http://127.0.0.1:8080/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+正式环境另行配置 HTTPS 和与上传需求匹配的请求体大小限制。`npm run preview` 仅用于查看构建结果，不提供完整的生产 API 反向代理。
+
+## 截图
+
+下列截图来自 2026-12-08 的隔离浏览器页面检查，使用项目组件及演示数据。人物、业务数量和时间是测试样例，不代表当前真实业务数据或全链路验收；[截图说明](docs/screenshots/README.md)记录来源与限制。
+
+### 管理员首页
+
+![个性化管理员首页，演示数据](docs/screenshots/admin-home.png)
+
+### 学生首页与我的预约
+
+| 学生首页 | 时段签到与预约记录 |
+| --- | --- |
+| ![学生首页，演示数据](docs/screenshots/student-home.png) | ![本人预约，演示数据](docs/screenshots/my-booking.png) |
+
+### 工单过程与维修工作台
+
+| 工单完整时间线 | 维修工作台 |
+| --- | --- |
+| ![工单时间线，演示数据](docs/screenshots/repair-timeline.png) | ![维修工作台，演示数据](docs/screenshots/technician-workbench.png) |
+
+## 接口文档
+
+[本仓库接入说明](docs/API.md)包含请求响应、认证、分页、上传及常用 API 映射；字段与权限详见[后端业务接口文档](https://github.com/cabbage-stdio/campus-platform-server/blob/springboot3/docs/API.md)。后端启动后可访问 [Swagger UI](http://localhost:8080/swagger-ui/index.html)，选择 `campus` 分组。
+
+## 验证与已知边界
+
+```powershell
+node --test src/utils/seatBooking.test.js src/utils/repairOrderTimeline.test.js
+npm run build:prod
+```
+
+当前没有 `npm test` 或 `npm run lint` 脚本。上述检查覆盖预约时间边界、状态展示和多轮日志排序；真实角色权限、并发预约、附件访问及定时处理仍需在后端环境联调。完整业务初始化包、区域数据范围和部分取消／缓存边界见后端文档。
+
+## 开源来源
+
+基于 [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue) 扩展，保留原作者版权与框架资源。许可见 [LICENSE](LICENSE)。

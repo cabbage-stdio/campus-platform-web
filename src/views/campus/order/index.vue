@@ -1,6 +1,7 @@
 <template>
-  <div class="app-container order-page">
-    <el-form :model="filters" class="filters" @submit.prevent="search">
+  <div class="app-container order-page campus-repair-page">
+    <RepairPageHeader title="报修工单" :icon="Tools"><el-button icon="Refresh" :loading="loading" @click="loadOrders">刷新</el-button></RepairPageHeader>
+    <el-form :model="filters" class="filters repair-search-bar" label-position="left" @submit.prevent="search">
       <el-form-item label="工单编号">
         <el-input
           v-model.trim="filters.orderNo"
@@ -25,9 +26,9 @@
           />
         </el-select>
       </el-form-item>
-      <div class="form-actions">
+      <div class="form-actions repair-search-actions">
         <el-button type="primary" icon="Search" native-type="submit"
-          >搜索</el-button
+          >查询</el-button
         >
         <el-button icon="Refresh" @click="reset">重置</el-button>
       </div>
@@ -68,14 +69,7 @@
             <span class="order-number">{{
               order.orderNo || "工单 #" + order.id
             }}</span>
-            <div class="order-tags">
-            <el-tag :type="statusTag(order.status)" size="small">{{
-              statusLabel(order.status)
-            }}</el-tag>
-            <el-tag v-if="isRework(order)" type="danger" size="small">
-              {{ reworkLabel(order) }}
-            </el-tag>
-            </div>
+            <RepairOrderStatus :order="order" />
           </header>
           <h3>{{ order.reportedItemName || "未填写报修对象" }}</h3>
           <dl>
@@ -84,8 +78,9 @@
             <dt>报修位置</dt>
             <dd>{{ location(order) }}</dd>
             <dt>提交时间</dt>
-            <dd>{{ order.createTime || "—" }}</dd>
+            <dd>{{ formatOrderTime(order.createTime) }}</dd>
           </dl>
+          <RepairOrderProgress :order="order" compact />
           <p v-if="isRework(order)" class="rework-hint">报修人反馈未修好，请查看详情中的反馈内容。</p>
           <footer>
             <el-button
@@ -138,6 +133,7 @@
 
     <el-dialog
       v-model="rejectOpen"
+      class="campus-repair-form"
       title="驳回工单"
       width="min(460px, 94vw)"
       :close-on-click-modal="!rejecting"
@@ -178,6 +174,7 @@
 
     <el-dialog
       v-model="dispatchOpen"
+      class="campus-repair-form"
       :title="isReassign ? '修改维修人员' : '派单'"
       width="min(460px, 94vw)"
       :close-on-click-modal="!dispatching"
@@ -255,7 +252,7 @@
       v-model="detailOpen"
       width="min(960px, 94vw)"
       top="6vh"
-      class="order-detail-dialog"
+      class="order-detail-dialog campus-repair-detail"
       @opened="detailBody?.scrollTo(0, 0)"
       append-to-body
     >
@@ -263,7 +260,8 @@
         <div class="detail-dialog-title">工单详情</div>
       </template>
       <div ref="detailBody" v-loading="detailLoading" class="detail-body">
-        <template v-if="detail">
+        <el-result v-if="detailFailed" icon="warning" title="详情加载失败"><template #extra><el-button @click="showDetail(detailId)">重新加载</el-button></template></el-result>
+        <template v-else-if="detail">
           <header class="detail-summary">
             <div>
               <div class="detail-number">
@@ -272,16 +270,10 @@
               <h2>{{ detail.reportedItemName || "未填写报修对象" }}</h2>
               <p class="detail-address">{{ location(detail) }}</p>
             </div>
-            <div class="order-tags">
-            <el-tag :type="statusTag(detail.status)" effect="light" round>
-              {{ statusLabel(detail.status) }}
-            </el-tag>
-            <el-tag v-if="isRework(detail)" type="danger" round>
-              {{ reworkLabel(detail) }}
-            </el-tag>
-            </div>
+            <RepairOrderStatus :order="detail" />
           </header>
 
+          <RepairOrderProgress :order="detail" />
           <div class="detail-layout">
             <main class="detail-main">
               <section class="detail-section" aria-label="报修信息">
@@ -370,6 +362,7 @@
                 </h4>
                 <p>{{ detail.remark || "未填写驳回原因" }}</p>
               </section>
+              <RepairOrderTimeline :order="detail" @reload="showDetail(detail.id)" />
             </main>
 
             <aside class="detail-sidebar">
@@ -433,12 +426,6 @@
                     <dd>{{ detail.phoneNumber || "—" }}</dd>
                   </div>
                 </dl>
-                <ol v-if="repairTimes.length" class="repair-timeline">
-                  <li v-for="[label, value] in repairTimes" :key="label">
-                    <span>{{ label }}</span
-                    ><time>{{ formatOrderTime(value) }}</time>
-                  </li>
-                </ol>
               </section>
             </aside>
           </div>
@@ -452,6 +439,13 @@
 </template>
 
 <script setup name="Order">
+import { Tools } from "@element-plus/icons-vue";
+import { orderLocation } from "../myOrder/order";
+import RepairPageHeader from "@/components/RepairPageHeader/index.vue";
+import RepairOrderStatus from "@/components/RepairOrderStatus/index.vue";
+import RepairOrderProgress from "@/components/RepairOrderProgress/index.vue";
+import RepairOrderTimeline from "@/components/RepairOrderTimeline/index.vue";
+
 import RepairOrderFeedback from "@/components/RepairOrderFeedback/index.vue";
 import { isRework, reworkLabel } from "@/utils/repairOrder";
 import {
@@ -468,6 +462,7 @@ const { repair_order_status, repair_fault_typ } = useDict(
   "repair_order_status",
   "repair_fault_typ",
 );
+provide("repair-order-statuses", repair_order_status);
 const statusOptions = computed(() => [
   { label: "全部", value: "" },
   ...repair_order_status.value,
@@ -496,32 +491,13 @@ const techniciansFailed = ref(false);
 const detail = ref(null);
 const detailOpen = ref(false);
 const detailLoading = ref(false);
+const detailFailed = ref(false);
+const detailId = ref(null);
 const detailBody = ref(null);
 let listRequest = 0;
 let detailRequest = 0;
 let techniciansRequest = 0;
 
-function statusLabel(value) {
-  return (
-    repair_order_status.value.find((item) => item.value === String(value))
-      ?.label ||
-    value ||
-    "—"
-  );
-}
-
-function statusTag(value) {
-  return (
-    {
-      0: "warning",
-      1: "primary",
-      2: "primary",
-      3: "warning",
-      4: "success",
-      6: "danger",
-    }[value] || "info"
-  );
-}
 
 function faultLabel(value) {
   return (
@@ -532,11 +508,7 @@ function faultLabel(value) {
 }
 
 function location(order) {
-  return (
-    [order.floorNo != null ? order.floorNo + " 楼" : "", order.locationDetail]
-      .filter(Boolean)
-      .join(" · ") || "—"
-  );
+  return orderLocation(order);
 }
 
 const orderTimeFormatter = new Intl.DateTimeFormat("sv-SE", {
@@ -572,16 +544,6 @@ const hasDispatch = computed(() => {
   );
 });
 
-const repairTimes = computed(() => {
-  const order = detail.value;
-  if (!order) return [];
-  return [
-    ["派单时间", order.dispatchTime],
-    ["接单时间", order.acceptTime],
-    ["维修提交时间", order.repairFinishTime],
-    ["确认完成时间", order.completedTime],
-  ].filter(([, value]) => value);
-});
 
 // 详情接口直接返回已按顺序排列的图片地址数组。
 function imagesFor(field) {
@@ -658,6 +620,8 @@ async function showDetail(id) {
   const request = ++detailRequest;
   detail.value = null;
   detailOpen.value = true;
+  detailId.value = id;
+  detailFailed.value = false;
   detailLoading.value = true;
   try {
     const res = await getOrder(id);
@@ -669,7 +633,7 @@ async function showDetail(id) {
     }
     detail.value = res.data;
   } catch {
-    if (request === detailRequest) detailOpen.value = false;
+    if (request === detailRequest) detailFailed.value = true;
   } finally {
     if (request === detailRequest) detailLoading.value = false;
   }
@@ -785,7 +749,20 @@ async function submitReject() {
   }
 }
 
-loadOrders();
+const homeRoute = useRoute();
+const homePath = homeRoute.path;
+watch(() => homeRoute.fullPath, () => {
+  if (homeRoute.path !== homePath) return;
+  const query = homeRoute.query;
+  if (query.homeStatus != null || query.orderNo != null) {
+    status.value = ["0", "1", "2", "3", "4", "5", "6"].includes(query.homeStatus) ? query.homeStatus : "";
+    filters.orderNo = typeof query.orderNo === "string" ? query.orderNo : "";
+    appliedFilters.value = filters.orderNo ? { orderNo: filters.orderNo } : {};
+    page.value = 1;
+  }
+  loadOrders();
+  if (/^\d+$/.test(query.homeOrder || "")) showDetail(query.homeOrder);
+}, { immediate: true });
 </script>
 
 <style scoped>
@@ -1080,38 +1057,6 @@ loadOrders();
 }
 .technician-field {
   margin-bottom: 18px;
-}
-.repair-timeline {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.repair-timeline li {
-  position: relative;
-  margin-left: 4px;
-  padding: 0 0 18px 18px;
-  border-left: 1px solid var(--el-border-color);
-  font-size: 13px;
-}
-.repair-timeline li:last-child {
-  border-left-color: transparent;
-  padding-bottom: 0;
-}
-.repair-timeline li::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: 5px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--el-color-primary);
-}
-.repair-timeline time {
-  display: block;
-  margin-top: 4px;
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
 }
 @media (max-width: 760px) {
   .detail-layout {

@@ -1,13 +1,9 @@
 <template>
-  <div class="technician-page" :class="{ 'detail-open': mobileDetail }">
-    <header class="page-header">
-      <div class="page-heading">
-        <span class="page-emblem"><el-icon><Tools /></el-icon></span>
-        <div class="page-heading-text">
-          <h1>维修工单</h1>
-          <p>我的维修任务</p>
-        </div>
-      </div>
+  <div
+    class="technician-page campus-repair-page"
+    :class="{ 'detail-open': mobileDetail }"
+  >
+    <RepairPageHeader title="维修工单" :icon="Tools">
       <el-button
         class="refresh-button"
         :icon="Refresh"
@@ -16,7 +12,7 @@
         @click="refreshAll"
         >刷新</el-button
       >
-    </header>
+    </RepairPageHeader>
 
     <section class="stage-board" aria-label="维修任务状态筛选">
       <button
@@ -41,29 +37,31 @@
     </section>
 
     <section class="workbench">
-      <el-form class="task-search" :model="filters" @submit.prevent="search">
+      <el-form class="task-search repair-search-bar" label-position="left" :model="filters" @submit.prevent="search">
+        <el-form-item label="报修对象" class="search-field">
         <el-input
           v-model.trim="filters.reportedItemName"
-          class="search-field"
           aria-label="报修对象"
-          placeholder="搜索报修对象"
+          placeholder="输入对象名称"
           :prefix-icon="Search"
           clearable
           :disabled="busy"
         />
+        </el-form-item>
+        <el-form-item label="工单编号" class="order-field">
         <el-input
           v-model.trim="filters.orderNo"
-          class="order-field"
           aria-label="工单编号"
-          placeholder="工单编号"
+          placeholder="输入完整编号"
           clearable
           :disabled="busy"
         />
+        </el-form-item>
+        <el-form-item label="故障分类" class="type-field">
         <el-select
           v-model="filters.faultType"
-          class="type-field"
           aria-label="故障分类"
-          placeholder="全部故障分类"
+          placeholder="全部分类"
           clearable
           :disabled="busy"
         >
@@ -74,10 +72,11 @@
             :label="item.label"
           />
         </el-select>
-        <div class="search-actions">
-          <el-button type="primary" native-type="submit" :disabled="busy"
+        </el-form-item>
+        <div class="search-actions repair-search-actions">
+          <el-button type="primary" :icon="Search" native-type="submit" :disabled="busy"
             >查询</el-button
-          ><el-button :disabled="busy" @click="resetSearch">重置</el-button>
+          ><el-button :icon="Refresh" :disabled="busy" @click="resetSearch">重置</el-button>
         </div>
       </el-form>
 
@@ -114,11 +113,7 @@
                 <span class="task-code">{{
                   order.orderNo || `工单 #${order.id}`
                 }}</span>
-                <span
-                  class="state-pill"
-                  :class="`state-${order.status}`"
-                  ><i></i>{{ stateOf(order).label }}</span
-                >
+                <RepairOrderStatus :order="order" />
               </span>
               <strong class="task-title">{{
                 order.reportedItemName || "报修工单"
@@ -128,14 +123,14 @@
                 ><span>{{ orderLocation(order) }}</span></span
               >
               <span class="task-item-bottom">
-                <span class="fault-chip">{{ faultLabel(order.faultType) }}</span>
-                <span v-if="isRework(order)" class="rework-chip">{{
-                  reworkLabel(order)
+                <span class="fault-chip">{{
+                  faultLabel(order.faultType)
                 }}</span>
                 <time>{{
                   orderTime(order.dispatchTime || order.createTime)
                 }}</time>
               </span>
+              <RepairOrderProgress :order="order" compact technician />
             </button>
           </div>
           <div v-else-if="!loading" class="list-empty">
@@ -173,7 +168,11 @@
             <el-icon><ArrowLeft /></el-icon>返回列表
           </button>
 
-          <div v-if="detailFailed" class="state-block detail-state" role="status">
+          <div
+            v-if="detailFailed"
+            class="state-block detail-state"
+            role="status"
+          >
             <el-icon><WarningFilled /></el-icon>
             <p>详情加载失败</p>
             <el-button
@@ -192,14 +191,7 @@
                   <span class="order-code">{{
                     detail.orderNo || `工单 #${detail.id}`
                   }}</span>
-                  <span
-                    class="state-pill state-pill-lg"
-                    :class="`state-${detail.status}`"
-                    ><i></i>{{ stateOf(detail).label }}</span
-                  >
-                  <span v-if="isRework(detail)" class="rework-chip">{{
-                    reworkLabel(detail)
-                  }}</span>
+                  <RepairOrderStatus :order="detail" />
                 </div>
                 <h2>{{ detail.reportedItemName || "报修工单" }}</h2>
                 <p class="detail-location">
@@ -208,9 +200,12 @@
                 </p>
               </header>
 
+              <RepairOrderProgress :order="detail" technician />
               <div class="meta-grid">
                 <div class="meta-card">
-                  <span class="meta-icon"><el-icon><User /></el-icon></span>
+                  <span class="meta-icon"
+                    ><el-icon><User /></el-icon
+                  ></span>
                   <span class="meta-body">
                     <span class="meta-label">报修人</span>
                     <strong class="meta-value">{{
@@ -222,7 +217,9 @@
                   </span>
                 </div>
                 <div class="meta-card">
-                  <span class="meta-icon"><el-icon><Phone /></el-icon></span>
+                  <span class="meta-icon"
+                    ><el-icon><Phone /></el-icon
+                  ></span>
                   <span class="meta-body">
                     <span class="meta-label">联系电话</span>
                     <a v-if="phoneLink" class="meta-value" :href="phoneLink">{{
@@ -234,7 +231,9 @@
                   </span>
                 </div>
                 <div class="meta-card">
-                  <span class="meta-icon"><el-icon><Operation /></el-icon></span>
+                  <span class="meta-icon"
+                    ><el-icon><Operation /></el-icon
+                  ></span>
                   <span class="meta-body">
                     <span class="meta-label">故障分类</span>
                     <strong class="meta-value">{{
@@ -243,7 +242,9 @@
                   </span>
                 </div>
                 <div class="meta-card">
-                  <span class="meta-icon"><el-icon><Calendar /></el-icon></span>
+                  <span class="meta-icon"
+                    ><el-icon><Calendar /></el-icon
+                  ></span>
                   <span class="meta-body">
                     <span class="meta-label">派单时间</span>
                     <strong class="meta-value">{{
@@ -298,7 +299,10 @@
                 />
               </section>
 
-              <section v-if="String(detail.status) === '2'" class="result-editor">
+              <section
+                v-if="String(detail.status) === '2'"
+                class="result-editor"
+              >
                 <div class="editor-heading">
                   <span class="editor-icon"
                     ><el-icon><EditPen /></el-icon
@@ -332,20 +336,7 @@
                 </el-form>
               </section>
 
-              <dl class="time-strip">
-                <div>
-                  <dt>报修提交</dt>
-                  <dd>{{ orderTime(detail.createTime) }}</dd>
-                </div>
-                <div v-if="detail.acceptTime">
-                  <dt>接单时间</dt>
-                  <dd>{{ orderTime(detail.acceptTime) }}</dd>
-                </div>
-                <div v-if="detail.completedTime">
-                  <dt>确认完成</dt>
-                  <dd>{{ orderTime(detail.completedTime) }}</dd>
-                </div>
-              </dl>
+              <RepairOrderTimeline :order="detail" @reload="refreshAll" />
 
               <div v-if="detail.remark" class="order-remark">
                 <strong>{{
@@ -395,6 +386,11 @@
 </template>
 
 <script setup name="TechnicianOrder">
+import RepairPageHeader from "@/components/RepairPageHeader/index.vue";
+import RepairOrderStatus from "@/components/RepairOrderStatus/index.vue";
+import RepairOrderProgress from "@/components/RepairOrderProgress/index.vue";
+import RepairOrderTimeline from "@/components/RepairOrderTimeline/index.vue";
+
 import {
   computed,
   getCurrentInstance,
@@ -432,19 +428,22 @@ import {
   submitRepairResult,
 } from "@/api/campus/technicianOrder";
 import {
-  stateOf,
   orderLocation,
   orderTime,
   orderImages,
   attachmentPayload,
 } from "../myOrder/order";
-import { isRework, reworkLabel } from "@/utils/repairOrder";
+import { isRework } from "@/utils/repairOrder";
 import RepairOrderFeedback from "@/components/RepairOrderFeedback/index.vue";
 import OrderPhotos from "../myOrder/components/OrderPhotos.vue";
 import RepairImages from "../myOrder/components/RepairImages.vue";
 
 const { proxy } = getCurrentInstance();
-const { repair_fault_typ } = proxy.useDict("repair_fault_typ");
+const { repair_fault_typ, repair_order_status } = proxy.useDict(
+  "repair_fault_typ",
+  "repair_order_status",
+);
+provide("repair-order-statuses", repair_order_status);
 const stages = [
   { value: "1", label: "待接单", icon: Bell, tone: "amber" },
   { value: "2", label: "处理中", icon: Tools, tone: "blue" },
@@ -591,9 +590,7 @@ async function loadDetail(id) {
     if (!response.data || String(response.data.id) !== String(id))
       throw new Error("详情数据不完整");
     detail.value = response.data;
-    detailPanel.value
-      ?.querySelector(".detail-scroll")
-      ?.scrollTo({ top: 0 });
+    detailPanel.value?.querySelector(".detail-scroll")?.scrollTo({ top: 0 });
   } catch {
     if (!disposed && request === detailRequest) detailFailed.value = true;
   } finally {
@@ -770,9 +767,36 @@ function beforeUnload(event) {
   }
 }
 onBeforeRouteLeave(() => mayLeaveDraft());
-onMounted(() => {
-  refreshAll();
+const homeRoute = useRoute();
+const homePath = homeRoute.path;
+function applyHomeFilters() {
+  const query = homeRoute.query;
+  if (query.homeStatus == null && query.orderNo == null) return;
+  status.value = ["1", "2", "3", "4", ""].includes(query.homeStatus)
+    ? query.homeStatus
+    : "";
+  filters.orderNo = typeof query.orderNo === "string" ? query.orderNo : "";
+  appliedFilters.value = filters.orderNo ? { orderNo: filters.orderNo } : {};
+  page.value = 1;
+  selectedId.value = /^\d+$/.test(query.homeOrder || "")
+    ? query.homeOrder
+    : null;
+}
+watch(
+  () => homeRoute.fullPath,
+  async () => {
+    if (homeRoute.path !== homePath || !(await mayLeaveDraft())) return;
+    applyHomeFilters();
+    resetDraft();
+    await Promise.all([loadOrders(), loadCounts()]);
+    mobileDetail.value = Boolean(homeRoute.query.homeOrder);
+  },
+);
+onMounted(async () => {
+  applyHomeFilters();
   window.addEventListener("beforeunload", beforeUnload);
+  await refreshAll();
+  mobileDetail.value = Boolean(homeRoute.query.homeOrder);
 });
 onBeforeUnmount(() => {
   disposed = true;
@@ -1479,10 +1503,15 @@ a.meta-value {
 :deep(.order-feedback) {
   margin: 16px 0 0;
   padding: 16px 18px;
-  border: 1px solid color-mix(in srgb, var(--el-color-warning) 26%, var(--el-border-color));
+  border: 1px solid
+    color-mix(in srgb, var(--el-color-warning) 26%, var(--el-border-color));
   border-left: 3px solid var(--el-color-warning);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--el-color-warning) 7%, var(--el-bg-color));
+  background: color-mix(
+    in srgb,
+    var(--el-color-warning) 7%,
+    var(--el-bg-color)
+  );
 }
 
 :deep(.order-feedback .feedback-heading .el-tag),
@@ -1519,7 +1548,11 @@ a.meta-value {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--el-color-primary) 10%, var(--el-bg-color));
+  background: color-mix(
+    in srgb,
+    var(--el-color-primary) 10%,
+    var(--el-bg-color)
+  );
   color: var(--el-color-primary);
   font-size: 14px;
 }
@@ -1658,7 +1691,8 @@ a.meta-value {
   height: 6px;
   border-radius: 50%;
   background: var(--el-color-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--el-color-primary) 16%, transparent);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--el-color-primary) 16%, transparent);
 }
 
 .time-strip dt {
