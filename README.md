@@ -20,19 +20,9 @@
 
 ## 架构
 
-```mermaid
-flowchart LR
-    U[学生 / 教师 / 管理员 / 维修人员] --> V[Vue 页面 / Element Plus]
-    V --> P[Pinia / 登录与权限状态]
-    V --> A[src/api / 业务接口封装]
-    A --> R[src/utils/request.js / Axios]
-    R -->|开发环境 /dev-api| D[Vite 代理]
-    D --> B[Spring Boot 后端 :8080]
-    R -->|生产环境 /prod-api| N[反向代理]
-    N --> B
-    B --> DB[(MySQL / Redis)]
-    B --> O[阿里云 OSS]
-```
+![校园平台前端请求架构](docs/architecture.svg)
+
+[查看可编辑的 Mermaid 源文件](docs/architecture.mmd)。架构图以 SVG 直接展示，无需在线图表渲染。
 
 ```text
 src/views/index.vue            共用角色首页
