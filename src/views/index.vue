@@ -109,8 +109,14 @@
             >
               <span class="shortcut-icon"
                 ><el-icon><component :is="item.icon" /></el-icon
-                ><i v-if="item.attention" class="action-dot" aria-hidden="true" />
-                <span v-if="item.attention" class="attention-text">有待处理事项</span></span
+                ><i
+                  v-if="item.attention"
+                  class="action-dot"
+                  aria-hidden="true"
+                />
+                <span v-if="item.attention" class="attention-text"
+                  >有待处理事项</span
+                ></span
               ><b>{{ item.label }}</b
               ><small>{{ item.description }}</small>
             </button>
@@ -118,7 +124,7 @@
           <div v-else class="panel-empty">
             <el-icon><Grid /></el-icon>
             <p>暂未配置校园服务入口</p>
-            <small>请联系管理员核对菜单权限。</small>
+            <small>请联系管理员核对菜单权限</small>
           </div>
         </section>
 
@@ -209,7 +215,7 @@
                   : "暂无服务记录"
               }}
             </p>
-            <small>预约和报修进度会保留在这里。</small>
+            <small>预约和报修进度会保留在这里</small>
           </div>
         </section>
 
@@ -257,7 +263,7 @@
           <div v-else class="panel-empty">
             <el-icon><Bell /></el-icon>
             <p>暂无校园公告</p>
-            <small>新的服务通知将在这里显示。</small>
+            <small>新的服务通知将在这里显示</small>
           </div>
         </section>
       </main>
@@ -272,7 +278,17 @@
           :title="item.value == null ? '数量暂不可用，请刷新重试' : item.hint"
           @click="item.run"
         >
-          <span>{{ item.label }}<i v-if="item.attention && !item.disabled" class="action-dot action-dot--inline" aria-hidden="true" /><span v-if="item.attention && !item.disabled" class="attention-text">有待处理事项</span></span
+          <span
+            >{{ item.label
+            }}<i
+              v-if="item.attention && !item.disabled"
+              class="action-dot action-dot--inline"
+              aria-hidden="true"
+            /><span
+              v-if="item.attention && !item.disabled"
+              class="attention-text"
+              >有待处理事项</span
+            ></span
           ><strong>{{
             loading
               ? "…"

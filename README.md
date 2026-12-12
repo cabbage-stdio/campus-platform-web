@@ -14,9 +14,12 @@
 | 我的报修 | 提交、修改、取消、确认完成、反馈未修好，查看图片和操作时间线 |
 | 管理工单 | 查询、派单、改派、驳回、导出和查看处理过程 |
 | 维修工作台 | 受派任务、接单、提交维修结果、查看返修和历次维修 |
+| [工单统计与预约统计](src/views/campus/statistics/README.md) | 按创建日期筛选，展示日、月、年趋势及当前状态分布，支持展开明细和分页 |
 | 基础管理 | 区域、座位、设备、型号及若依用户角色菜单等管理页面 |
 
-页面可见性由数据库菜单及接口权限决定。前端隐藏按钮不能代替后端归属校验。当前首页仍复用已有列表接口，新增的 `/campus/statistics/*` 尚未接入；不把统计接口存在等同于已有独立统计页面。
+统计页调用 `/campus/statistics/orders` 和 `/campus/statistics/bookings`，默认显示最近 30 天。首页的近七日报修趋势仍使用工单列表接口。
+
+页面可见性由数据库菜单和接口权限决定。部署统计页后，按[后端配置说明](https://github.com/cabbage-stdio/campus-platform-server/blob/springboot3/docs/SETUP.md)添加菜单。两页共用 `campus:statistics:query`，仅向获准查看全校数据的管理角色开放。
 
 ## 架构
 
@@ -31,6 +34,7 @@ src/views/campus/              预约、报修、工单与基础资料页面
 src/api/campus/                校园业务 API 封装
 src/components/RepairOrder*/   工单状态、进度与时间线组件
 src/utils/seatBooking.js       预约时间、状态和操作按钮规则
+src/utils/campusStatistics.js  统计日期范围换算、趋势补零和响应处理
 src/utils/repairOrderTimeline.js  多轮维修日志排序与筛选
 src/utils/request.js           请求、认证及错误处理
 src/router/、src/store/        路由、登录和权限状态
@@ -126,11 +130,11 @@ server {
 ## 验证与已知边界
 
 ```powershell
-node --test src/utils/seatBooking.test.js src/utils/repairOrderTimeline.test.js
+node --test src/utils/seatBooking.test.js src/utils/repairOrderTimeline.test.js src/utils/campusStatistics.test.js
 npm run build:prod
 ```
 
-当前没有 `npm test` 或 `npm run lint` 脚本。上述检查覆盖预约时间边界、状态展示和多轮日志排序；真实角色权限、并发预约、附件访问及定时处理仍需在后端环境联调。完整业务初始化包、区域数据范围和部分取消／缓存边界见后端文档。
+当前没有 `npm test` 或 `npm run lint` 脚本。工具测试覆盖预约时间边界、状态展示、多轮日志排序、统计日期换算和趋势补零。真实角色权限、并发预约、附件访问及定时处理仍需在后端环境联调。完整业务初始化包、区域数据范围和部分取消／缓存边界见后端文档。
 
 ## 开源来源
 

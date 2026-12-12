@@ -1,6 +1,6 @@
 # 前端接口接入说明
 
-核对日期：2026-12-10。[后端完整接口、字段与权限](https://github.com/cabbage-stdio/campus-platform-server/blob/springboot3/docs/API.md)为业务契约依据。
+核对日期：2026-12-12。[后端完整接口、字段与权限](https://github.com/cabbage-stdio/campus-platform-server/blob/springboot3/docs/API.md)为业务契约依据。
 
 ## 请求链路
 
@@ -9,16 +9,13 @@
 开发时 `/dev-api/campus/booking/my` 经 Vite 转为 `http://localhost:8080/campus/booking/my`；生产时 `/prod-api/` 需要部署服务器代理。接口文档中使用的路径不带这两个前缀。
 
 ```js
-import request from '@/utils/request'
+import { getBookingStatistics } from '@/api/campus/statistics'
 
-// 示例：尚未接入首页的预约统计接口。
-export function getBookingStatistics(params) {
-  return request({
-    url: '/campus/statistics/bookings',
-    method: 'get',
-    params,
-  })
-}
+const { data } = await getBookingStatistics({
+  startDate: '2026-12-01',
+  endDate: '2026-12-10',
+  granularity: 'AUTO'
+})
 ```
 
 ## 响应与身份
@@ -51,12 +48,15 @@ export function getBookingStatistics(params) {
 | 派单／改派／驳回 | `PUT /campus/order/{id}/dispatch`、`/reassign`、`/reject` |
 | 接单／提交维修 | `PUT /campus/order/{id}/accept`、`/repair` |
 | 确认完成／未修好反馈 | `PUT /campus/order/{id}/confirm`、`/reopen` |
-| 工单与预约统计 | `GET /campus/statistics/orders`、`/bookings`，首页尚未接入 |
+| 工单统计 | `GET /campus/statistics/orders` |
+| 预约统计 | `GET /campus/statistics/bookings` |
 | 区域／座位／设备／型号 | `/campus/area`、`/campus/seat`、`/campus/device`、`/campus/model` |
 
 签到签退的 `itemId` 来自预约详情的 `items[].id`，不能传预约主单 ID。`campus:booking:checkIn` 与 `campus:booking:checkout` 的大小写保持现有后端定义。
 
 ## 时间与统计
+
+[统计页面](../src/views/campus/statistics/README.md)共用 `campus:statistics:query` 权限。图表和明细读取同一份 `response.data`，按服务端返回的 `granularity` 展示。明细每页 5 条，翻页无需再次请求。
 
 - 业务日期与普通日期时间按北京时间处理，跨日最后时段结束于次日 `00:00`。
 - 每个时段独立签到；截止为 `min(结束时间,max(开始时间,下单时间)+20分钟)`；结束前最后 20 分钟禁止提前签退。
